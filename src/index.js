@@ -7,7 +7,19 @@ const client=new Client({intents:[GatewayIntentBits.Guilds,GatewayIntentBits.Gui
 const commandMap=new Map(commands.map(c=>[c.data.name,c]));
 client.once(Events.ClientReady,c=>console.log(`Quack online as ${c.user.tag} in ${c.guilds.cache.size} server(s).`));
 client.on(Events.InteractionCreate,async i=>{
- if(!i.isChatInputCommand())return;
+ if (i.isButton() && i.customId === "quack_verify") {
+  try {
+    const config = require("./utils/store").getGuild(i.guildId);
+    if (!config.verifiedRoleId) return i.reply({content:"Verification is not configured. Ask a moderator for help.",ephemeral:true});
+    const member = await i.guild.members.fetch(i.user.id);
+    await member.roles.add(config.verifiedRoleId, "Completed Quack verification");
+    return i.reply({content:"✅ You are verified. Welcome!",ephemeral:true});
+  } catch (error) {
+    console.error("Verification failed:", error);
+    return i.reply({content:"Quack could not verify you. Please contact a moderator.",ephemeral:true}).catch(()=>{});
+  }
+}
+if(!i.isChatInputCommand())return;
  const command=commandMap.get(i.commandName);if(!command)return;
  const required=command.data.default_member_permissions;
  if(required&&!i.memberPermissions?.has(BigInt(required)))return i.reply({content:"You don't have permission to use this command.",ephemeral:true});
