@@ -28,6 +28,25 @@ async function handleMessage(message) {
       return;
     }
   }
+  if (settings.filterInvites && /discord(?:app)?\.com\/invite\/|discord\.gg\//i.test(message.content)) {
+    await message.delete().catch(() => {});
+    await sendSecurityLog(message.guild, "Removed a Discord invite from <@" + message.author.id + ">.");
+    return;
+  }
+  if (settings.filterLinks && /https?:\/\//i.test(message.content)) {
+    await message.delete().catch(() => {});
+    await sendSecurityLog(message.guild, "Removed an external link from <@" + message.author.id + ">.");
+    return;
+  }
+  if (settings.filterCaps && message.content.length >= 12) {
+    const letters = message.content.match(/[A-Za-z]/g) || [];
+    const upper = message.content.match(/[A-Z]/g) || [];
+    if (letters.length >= 12 && upper.length / letters.length >= 0.8) {
+      await message.delete().catch(() => {});
+      await sendSecurityLog(message.guild, "Removed an excessive-caps message from <@" + message.author.id + ">.");
+      return;
+    }
+  }
   if (!settings.antiSpam) return;
   const key = message.guild.id + ":" + message.author.id;
   const now = Date.now();
