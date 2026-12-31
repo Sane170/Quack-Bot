@@ -3,8 +3,8 @@ const path = require("node:path");
 const dataDir = path.join(process.cwd(), "data");
 const dataFile = path.join(dataDir, "guild-data.json");
 const defaults = () => ({
-  warnings: {}, logChannelId: null,
-  settings: { antiSpam: true, antiRaid: true, wordFilter: true, spamLimit: 6, spamWindowMs: 7000, raidLimit: 10, raidWindowMs: 15000 },
+  warnings: {}, logChannelId: null, verifiedRoleId: null, verificationChannelId: null,
+  settings: { antiSpam: true, antiRaid: true, wordFilter: true, filterLinks: false, filterInvites: false, filterCaps: false, spamLimit: 6, spamWindowMs: 7000, raidLimit: 10, raidWindowMs: 15000 },
   blockedWords: [], ignoredChannels: [], trustedRoles: []
 });
 function readAll() {
