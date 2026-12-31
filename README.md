@@ -1,27 +1,32 @@
 # Quack-Bot
 
-Quack is a Discord moderation and server-security bot built with Node.js and discord.js v14.
+Quack is a Discord moderation and server-security bot built with Node.js 20+ and discord.js v14.
 
-## Included features
-- Slash-command moderation: /ban, /kick, /timeout, /untimeout, /warn, /warnings, /purge, /lock, /unlock, and /slowmode.
-- Security alert channel configuration with /security-setup.
-- Basic repeated-message anti-spam timeout.
-- Join-raid activity alerts.
-- Audit-log alerts for selected sensitive server events.
+## Commands
+- Moderation: /ban, /unban, /kick, /timeout, /untimeout, /warn, /warnings, /clear-warnings, /purge, /lock, /unlock, /slowmode.
+- Setup and security: /security-setup, /security-status, /security-toggle, /filter-word, /trust-role, /ignore-channel.
 
-## Setup
+## Security features
+- Configurable repeated-message detection with a short timeout when thresholds are reached.
+- Join-raid activity detection with staff alerts.
+- Audit-log alerts for selected channel, role, webhook, bot, ban, kick, and server-setting events.
+- Configurable blocked-term filter.
+- Trusted roles and ignored channels.
+- Per-server settings and warning storage.
+
+## Install
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env`.
-4. Add your Discord bot token and application client ID.
-5. In the Discord Developer Portal, enable the Server Members and Message Content privileged gateway intents.
-6. Invite the bot with the permissions it needs: View Audit Log, Manage Messages, Moderate Members, Kick Members, Ban Members, Manage Channels, and Send Messages.
-7. Run `npm run deploy` to register slash commands.
-8. Run `npm start` to start Quack.
+3. Copy `.env.example` to `.env`; set DISCORD_TOKEN and CLIENT_ID.
+4. In Discord Developer Portal, enable Server Members and Message Content privileged gateway intents.
+5. Invite Quack with View Audit Log, View Channels, Send Messages, Read Message History, Moderate Members, Kick Members, Ban Members, Manage Messages, and Manage Channels.
+6. Run `npm run deploy`, then `npm start`.
 
-## Important notes
-- Give Quack only the permissions it needs, and place its role below administrator and owner roles.
-- Configure a private staff channel with `/security-setup`.
-- Anti-raid and audit-log detections currently alert staff; they do not automatically punish members or undo server changes.
-- Keep the bot token private. Never commit your `.env` file.
-- Persistent warning and settings data is stored in `data/guild-data.json`.
+## Safety and limitations
+- Configure a private staff channel using /security-setup.
+- Use /security-status to check settings and /security-toggle to enable or disable automated features.
+- Anti-raid and audit-log monitoring alert staff; they do not mass-ban members, remove roles, delete channels, or attempt automatic rollback.
+- The word filter is literal substring matching; test it with your server's rules before enabling it.
+- Data is stored in `data/guild-data.json`. Use persistent disk storage on your host and back it up.
+- Keep your bot token secret. Never commit `.env`.
+- Give Quack only the permissions it needs. Keep its role below trusted staff roles.
