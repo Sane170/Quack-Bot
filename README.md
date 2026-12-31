@@ -2,31 +2,44 @@
 
 Quack is a Discord moderation and server-security bot built with Node.js 20+ and discord.js v14.
 
-## Commands
-- Moderation: /ban, /unban, /kick, /timeout, /untimeout, /warn, /warnings, /clear-warnings, /purge, /lock, /unlock, /slowmode.
-- Setup and security: /security-setup, /security-status, /security-toggle, /filter-word, /trust-role, /ignore-channel.
+## Moderation commands
+- `/ban`, `/unban`, `/kick`
+- `/timeout`, `/untimeout`
+- `/warn`, `/warnings`, `/clear-warnings`
+- `/purge`, `/lock`, `/unlock`, `/slowmode`
 
-## Security features
-- Configurable repeated-message detection with a short timeout when thresholds are reached.
-- Join-raid activity detection with staff alerts.
-- Audit-log alerts for selected channel, role, webhook, bot, ban, kick, and server-setting events.
-- Configurable blocked-term filter.
-- Trusted roles and ignored channels.
-- Per-server settings and warning storage.
+## Security and setup commands
+- `/security-setup` — choose the staff security-log channel.
+- `/security-status`, `/security-config` — inspect current settings.
+- `/security-toggle` — toggle anti-spam, join-raid alerts, and word filtering.
+- `/automod-toggle` — toggle external-link, Discord-invite, and excessive-caps filters.
+- `/filter-word` — add, remove, or list blocked terms.
+- `/trust-role`, `/ignore-channel` — configure filter exemptions.
+- `/verification-setup` — post a button that gives members a verified role.
+- `/verification-disable` — disable button verification.
 
-## Install
+## Included protections
+- Repeated-message anti-spam detection with a short timeout when triggered.
+- Join-raid activity alerts for staff.
+- Audit-log alerts for channel and role creation/deletion, webhook creation, bot additions, bans, kicks, and server-setting changes.
+- Configurable word, link, Discord-invite, and excessive-caps filters.
+- Button-based role verification.
+- Per-server configuration and warning storage.
+
+## Install and run
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env`; set DISCORD_TOKEN and CLIENT_ID.
-4. In Discord Developer Portal, enable Server Members and Message Content privileged gateway intents.
-5. Invite Quack with View Audit Log, View Channels, Send Messages, Read Message History, Moderate Members, Kick Members, Ban Members, Manage Messages, and Manage Channels.
+3. Copy `.env.example` to `.env`; set `DISCORD_TOKEN` and `CLIENT_ID`.
+4. In the Discord Developer Portal, enable the Server Members and Message Content privileged gateway intents.
+5. Invite Quack with only the permissions it needs: View Audit Log, View Channels, Send Messages, Read Message History, Moderate Members, Kick Members, Ban Members, Manage Messages, Manage Channels, and Manage Roles (for verification).
 6. Run `npm run deploy`, then `npm start`.
 
-## Safety and limitations
-- Configure a private staff channel using /security-setup.
-- Use /security-status to check settings and /security-toggle to enable or disable automated features.
-- Anti-raid and audit-log monitoring alert staff; they do not mass-ban members, remove roles, delete channels, or attempt automatic rollback.
-- The word filter is literal substring matching; test it with your server's rules before enabling it.
+## Important setup notes
+- Run `/security-setup` first and select a private staff channel.
+- Run `/verification-setup` and select a text channel and verified role if you want button verification. Quack's role must be above the verified role.
+- New automatic filters are off by default. Enable them gradually with `/automod-toggle` and test them against your server rules.
+- The word filter uses literal substring matching; choose terms carefully to avoid false positives.
+- Anti-raid and audit-log monitoring alert staff. They do not mass-ban members, delete channels, remove roles, or attempt automatic rollback.
 - Data is stored in `data/guild-data.json`. Use persistent disk storage on your host and back it up.
 - Keep your bot token secret. Never commit `.env`.
-- Give Quack only the permissions it needs. Keep its role below trusted staff roles.
+- This is an expanding foundation and still needs live testing in a private test server before use in a large public server.
