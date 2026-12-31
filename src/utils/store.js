@@ -1,47 +1,51 @@
 const fs = require("node:fs");
 const path = require("node:path");
-
 const dataDir = path.join(process.cwd(), "data");
 const dataFile = path.join(dataDir, "guild-data.json");
-
+const defaults = () => ({
+  warnings: {}, logChannelId: null,
+  settings: { antiSpam: true, antiRaid: true, wordFilter: true, spamLimit: 6, spamWindowMs: 7000, raidLimit: 10, raidWindowMs: 15000 },
+  blockedWords: [], ignoredChannels: [], trustedRoles: []
+});
 function readAll() {
   try {
     fs.mkdirSync(dataDir, { recursive: true });
-    if (!fs.existsSync(dataFile)) return {};
-    return JSON.parse(fs.readFileSync(dataFile, "utf8"));
-  } catch (error) {
-    console.error("Could not read guild data:", error);
-    return {};
-  }
+    return fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, "utf8")) : {};
+  } catch (error) { console.error("Could not read guild data:", error); return {}; }
 }
-
 function writeAll(data) {
   fs.mkdirSync(dataDir, { recursive: true });
-  fs.writeFileSync(dataFile, JSON.stringify(data, null, 2));
+  const temp = dataFile + ".tmp";
+  fs.writeFileSync(temp, JSON.stringify(data, null, 2));
+  fs.renameSync(temp, dataFile);
 }
-
-function getGuild(guildId) {
+function getGuild(id) {
   const all = readAll();
-  return all[guildId] || { warnings: {}, logChannelId: null, raidMode: false };
+  const saved = all[id] || {};
+  return { ...defaults(), ...saved, settings: { ...defaults().settings, ...(saved.settings || {}) } };
 }
-
-function updateGuild(guildId, patch) {
+function updateGuild(id, patch) {
   const all = readAll();
-  all[guildId] = { ...getGuild(guildId), ...patch };
+  all[id] = { ...getGuild(id), ...patch };
   writeAll(all);
-  return all[guildId];
+  return all[id];
 }
-
+function updateSettings(id, patch) {
+  const current = getGuild(id);
+  return updateGuild(id, { settings: { ...current.settings, ...patch } });
+}
 function addWarning(guildId, userId, entry) {
   const guild = getGuild(guildId);
-  const warnings = { ...(guild.warnings || {}) };
-  warnings[userId] = [...(warnings[userId] || []), entry];
+  const warnings = { ...guild.warnings, [userId]: [...(guild.warnings[userId] || []), entry] };
   updateGuild(guildId, { warnings });
   return warnings[userId];
 }
-
-function getWarnings(guildId, userId) {
-  return getGuild(guildId).warnings?.[userId] || [];
+function clearWarnings(guildId, userId) {
+  const warnings = { ...getGuild(guildId).warnings };
+  const count = (warnings[userId] || []).length;
+  delete warnings[userId];
+  updateGuild(guildId, { warnings });
+  return count;
 }
-
-module.exports = { getGuild, updateGuild, addWarning, getWarnings };
+function getWarnings(guildId, userId) { return getGuild(guildId).warnings?.[userId] || []; }
+module.exports = { getGuild, updateGuild, updateSettings, addWarning, clearWarnings, getWarnings };
