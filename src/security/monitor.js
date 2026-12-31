@@ -1,57 +1,76 @@
 const { AuditLogEvent, PermissionFlagsBits } = require("discord.js");
 const { getGuild } = require("../utils/store");
-
 const recentMessages = new Map();
 const joinTimes = new Map();
-
+const alertCooldown = new Map();
 async function sendSecurityLog(guild, content) {
   const config = getGuild(guild.id);
   if (!config.logChannelId) return;
   const channel = await guild.channels.fetch(config.logChannelId).catch(() => null);
-  if (channel?.isTextBased()) await channel.send({ content }).catch(() => {});
+  if (channel?.isTextBased()) await channel.send({ content, allowedMentions: { parse: [] } }).catch(() => {});
 }
-
+function trusted(member, config) {
+  return member.permissions.has(PermissionFlagsBits.ManageMessages) ||
+    member.permissions.has(PermissionFlagsBits.Administrator) ||
+    member.roles.cache.some(role => config.trustedRoles.includes(role.id));
+}
 async function handleMessage(message) {
   if (!message.guild || message.author.bot || !message.member) return;
-  if (message.member.permissions.has(PermissionFlagsBits.ManageMessages)) return;
-
-  const key = message.author.id;
+  const config = getGuild(message.guild.id);
+  if (config.ignoredChannels.includes(message.channel.id) || trusted(message.member, config)) return;
+  const settings = config.settings;
+  if (settings.wordFilter && config.blockedWords.length) {
+    const content = message.content.toLocaleLowerCase();
+    const matched = config.blockedWords.find(word => content.includes(word.toLocaleLowerCase()));
+    if (matched) {
+      await message.delete().catch(() => {});
+      await sendSecurityLog(message.guild, `🧹 Filtered a message from <@${message.author.id}> in <#${message.channel.id}> (matched a configured blocked term).`);
+      return;
+    }
+  }
+  if (!settings.antiSpam) return;
+  const key = message.guild.id + ":" + message.author.id;
   const now = Date.now();
-  const previous = (recentMessages.get(key) || []).filter(t => now - t < 7000);
-  previous.push(now);
-  recentMessages.set(key, previous);
-
-  if (previous.length >= 6) {
-    await message.member.timeout(60_000, "Quack anti-spam: repeated messages").catch(() => {});
-    await message.channel.send({ content: `${message.author}, please slow down. A short timeout was applied for repeated messages.` }).catch(() => {});
+  const recent = (recentMessages.get(key) || []).filter(t => now - t < settings.spamWindowMs);
+  recent.push(now);
+  recentMessages.set(key, recent);
+  if (recent.length >= settings.spamLimit) {
+    const member = message.member;
+    const timedOut = member.moderatable && await member.timeout(60_000, "Quack anti-spam").then(() => true).catch(() => false);
+    await sendSecurityLog(message.guild, `🚨 Anti-spam threshold reached by <@${message.author.id}> in <#${message.channel.id}>. ${timedOut ? "A 60-second timeout was applied." : "Staff review required; timeout could not be applied."}`);
     recentMessages.delete(key);
-    await sendSecurityLog(message.guild, `🚨 Anti-spam: timed out <@${key}> for repeated messages in <#${message.channel.id}>.`);
   }
 }
-
 async function handleJoin(member) {
+  const config = getGuild(member.guild.id);
+  if (!config.settings.antiRaid) return;
   const now = Date.now();
-  const list = (joinTimes.get(member.guild.id) || []).filter(t => now - t < 15_000);
+  const list = (joinTimes.get(member.guild.id) || []).filter(t => now - t < config.settings.raidWindowMs);
   list.push(now);
   joinTimes.set(member.guild.id, list);
-
-  if (list.length >= 10) {
-    await sendSecurityLog(member.guild, "🚨 **Possible join raid detected.** 10 or more members joined within 15 seconds. Staff should review the server and enable Discord's native safety settings if needed.");
-    joinTimes.set(member.guild.id, []);
+  if (list.length >= config.settings.raidLimit) {
+    const cooldownKey = member.guild.id;
+    if (!alertCooldown.has(cooldownKey) || now - alertCooldown.get(cooldownKey) > 60_000) {
+      alertCooldown.set(cooldownKey, now);
+      await sendSecurityLog(member.guild, `🚨 **Possible join raid:** ${list.length} members joined within ${Math.round(config.settings.raidWindowMs / 1000)} seconds. This is an alert only; staff should review joins and Discord safety settings.`);
+    }
   }
 }
-
 async function handleAuditEntry(entry, guild) {
-  const sensitive = [
-    AuditLogEvent.ChannelDelete,
-    AuditLogEvent.RoleDelete,
-    AuditLogEvent.WebhookCreate,
-    AuditLogEvent.BotAdd
-  ];
-  if (!sensitive.includes(entry.action)) return;
+  const actions = new Map([
+    [AuditLogEvent.ChannelDelete, "Channel deleted"],
+    [AuditLogEvent.RoleDelete, "Role deleted"],
+    [AuditLogEvent.WebhookCreate, "Webhook created"],
+    [AuditLogEvent.BotAdd, "Bot added"],
+    [AuditLogEvent.MemberBanAdd, "Member banned"],
+    [AuditLogEvent.MemberKick, "Member kicked"],
+    [AuditLogEvent.GuildUpdate, "Server settings changed"],
+    [AuditLogEvent.RoleCreate, "Role created"],
+    [AuditLogEvent.ChannelCreate, "Channel created"]
+  ]);
+  const label = actions.get(entry.action);
+  if (!label) return;
   const actor = entry.executor ? `<@${entry.executor.id}>` : "Unknown user";
-  const label = AuditLogEvent[entry.action] || String(entry.action);
-  await sendSecurityLog(guild, `⚠️ **Security event:** ${label}. Actor: ${actor}. Please review the audit log.`);
+  await sendSecurityLog(guild, `🔎 **Security audit:** ${label}. Actor: ${actor}. Review the Discord audit log if this was unexpected.`);
 }
-
 module.exports = { handleMessage, handleJoin, handleAuditEntry };
