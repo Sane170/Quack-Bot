@@ -32,7 +32,7 @@ Quack is a Discord moderation and server-security bot built with Node.js 20+ and
 3. Copy `.env.example` to `.env`; set `DISCORD_TOKEN` and `CLIENT_ID`.
 4. In the Discord Developer Portal, enable the Server Members and Message Content privileged gateway intents.
 5. Invite Quack with only the permissions it needs: View Audit Log, View Channels, Send Messages, Read Message History, Moderate Members, Kick Members, Ban Members, Manage Messages, Manage Channels, and Manage Roles (for verification).
-6. Run `npm run deploy`, then `npm start`.
+6. Run `npm run check` and `npm test`. If both pass, run `npm run deploy`, then `npm start`.
 
 ## Important setup notes
 - Run `/security-setup` first and select a private staff channel.
