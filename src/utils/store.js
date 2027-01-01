@@ -1,6 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const dataDir = path.join(process.cwd(), "data");
+const os = require("node:os");
+// Use a host-provided persistent volume when configured; otherwise use the user home directory.
+const dataDir = process.env.QUACK_DATA_DIR || path.join(os.homedir(), ".quack", "data");
 const dataFile = path.join(dataDir, "guild-data.json");
 const defaults = () => ({
   warnings: {}, logChannelId: null, verifiedRoleId: null, verificationChannelId: null,
