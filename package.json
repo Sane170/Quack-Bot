@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "deploy": "node src/deploy-commands.js",
-    "check": "node --check src/index.js && node --check src/deploy-commands.js && node --check src/commands/moderation.js && node --check src/security/monitor.js && node --check src/utils/store.js"
+    "check": "node --check src/index.js && node --check src/deploy-commands.js && node --check src/commands/moderation.js && node --check src/security/monitor.js && node --check src/utils/store.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=20.0.0"
